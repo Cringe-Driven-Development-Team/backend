@@ -121,13 +121,6 @@ def generate(check=False, service="identity"):
     # aliases позволяют переиспользовать handlers, не копируя их условия/ошибки.
     for path in relay:
         del source["paths"][path]
-    if service == "workspace":
-        # API-199: контракт доступен BFF до реализации Go-обработчиков.
-        del source["paths"]["/billing/usage"]
-        del source["paths"]["/billing/usage/sessions"]
-        for name in list(source["components"]["schemas"]):
-            if name.startswith("Billing"):
-                del source["components"]["schemas"][name]
     for name, schema in source["components"]["schemas"].items():
         if name.startswith("WorkspaceFile"):
             continue

@@ -17,16 +17,22 @@
 
 ## Контракт тарифа и использования для BFF
 
-Для [frontend#352](https://github.com/Cringe-Driven-Development-Team/frontend/issues/352)
-операции `GET /api/v1/billing/usage` и `GET /api/v1/billing/usage/sessions`
-описаны в общей спецификации и попадают в сервисный контракт Workspace.
-Frontend может брать из него схемы и примеры. Подключение маршрутов к серверу
-входит в этап реализации обработчиков.
+Workspace обслуживает `GET /api/v1/billing/usage` и `GET /api/v1/billing/usage/sessions`.
+Оба ответа принадлежат авторизованному владельцу и помечены `Cache-Control: no-store`.
+Frontend берёт определения и примеры из сервисной спецификации Workspace.
+[frontend#352](https://github.com/Cringe-Driven-Development-Team/frontend/issues/352)
 
-Сводка и график используют секунды и UTC. История показывает полную длительность
-сессии. Для кнопки «Показать ещё» передавайте `next_cursor` как `cursor` следующего
-запроса. Для ресурсов окружения `null` означает отсутствие данных. При ответе
-`409 runtime_quota_exhausted` BFF передаёт машинный код фронтенду.
+- Сводка и график передают секунды и UTC. `period_end` — следующий момент
+  обновления квоты. `resource_profile` описывает flavor следующего запуска,
+  `environment` — фактические ресурсы и место на диске. `null` означает отсутствие данных.
+- Для «Назад» и «Далее» храните стек курсоров и используйте `total` для подписи
+  диапазона. Первая страница фиксирует снимок. В истории `duration_seconds`
+  показывает время с запуска, а `billable_seconds_in_period` — долю расхода
+  в периоде. Для ссылки на блокнот проверяйте `notebook_accessible`.
+- Блокнот обновляет сводку при открытии и смене состояния, затем каждые 15 секунд
+  в `READY` и `RECONNECTING`. `remaining_seconds <= 600` при положительном
+  остатке включает предупреждение. При нуле, `409 runtime_quota_exhausted` или
+  причине runtime `quota_exhausted` показывается исчерпание.
 
 ## Команды
 
