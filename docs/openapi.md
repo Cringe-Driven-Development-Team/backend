@@ -15,6 +15,19 @@
 во frontend. Копии обновляют через эту команду.
 [Скрипт frontend](https://github.com/Cringe-Driven-Development-Team/frontend/blob/main/scripts/openapi/backend.ts)
 
+## Контракт тарифа и использования для BFF
+
+Для [frontend#352](https://github.com/Cringe-Driven-Development-Team/frontend/issues/352)
+операции `GET /api/v1/billing/usage` и `GET /api/v1/billing/usage/sessions`
+описаны в общей спецификации и попадают в сервисный контракт Workspace.
+Frontend может брать из него схемы и примеры. Подключение маршрутов к серверу
+входит в этап реализации обработчиков.
+
+Сводка и график используют секунды и UTC. История показывает полную длительность
+сессии. Для кнопки «Показать ещё» передавайте `next_cursor` как `cursor` следующего
+запроса. Для ресурсов окружения `null` означает отсутствие данных. При ответе
+`409 runtime_quota_exhausted` BFF передаёт машинный код фронтенду.
+
 ## Команды
 
 Нужен Node.js ≥ 22.12 с npm. Сеть требуется только для первой установки Redocly.

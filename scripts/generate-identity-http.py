@@ -40,7 +40,7 @@ def generate(check=False, service="identity"):
     else:
         source["paths"] = {
             path: entry for path, entry in source["paths"].items()
-            if (path == "/notebooks" or path.startswith(("/notebooks/", "/runtime-sessions/", "/shared/")))
+            if (path == "/notebooks" or path.startswith(("/notebooks/", "/runtime-sessions/", "/shared/", "/billing/")))
             and "/files/" not in path
         }
     source["components"]["schemas"]["Error"]["properties"]["request_id"] = {"type": "string", "maxLength": 64}
@@ -121,6 +121,13 @@ def generate(check=False, service="identity"):
     # aliases позволяют переиспользовать handlers, не копируя их условия/ошибки.
     for path in relay:
         del source["paths"][path]
+    if service == "workspace":
+        # API-199: контракт доступен BFF до реализации Go-обработчиков.
+        del source["paths"]["/billing/usage"]
+        del source["paths"]["/billing/usage/sessions"]
+        for name in list(source["components"]["schemas"]):
+            if name.startswith("Billing"):
+                del source["components"]["schemas"][name]
     for name, schema in source["components"]["schemas"].items():
         if name.startswith("WorkspaceFile"):
             continue
