@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	D "github.com/go-park-mail-ru/2026_2_Cringe_Driven_Development/internal/runtimesession/domain"
@@ -95,7 +96,7 @@ func (s *Store) EnforceQuota(ctx context.Context, l D.Lease) (bool, error) {
 	}
 	var ready *time.Time
 	err = tx.QueryRow(ctx, "SELECT ready_at FROM workspace.runtime_usage WHERE session_id=$1", l.Session.ID).Scan(&ready)
-	if err == pgx.ErrNoRows || (err == nil && ready == nil) {
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && ready == nil) {
 		return false, nil
 	}
 	if err != nil {
@@ -125,7 +126,7 @@ func recordUsage(ctx context.Context, tx pgx.Tx, v *D.Session) error {
 	var ready *time.Time
 	var ended *time.Time
 	err := tx.QueryRow(ctx, "SELECT ready_at,ended_at FROM workspace.runtime_usage WHERE session_id=$1", v.ID).Scan(&ready, &ended)
-	if err == pgx.ErrNoRows {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
 	if err != nil || ended != nil {
@@ -140,9 +141,9 @@ func recordUsage(ctx context.Context, tx pgx.Tx, v *D.Session) error {
 		if ready != nil {
 			start = *ready
 		}
-		deadline, err := quotaDeadline(ctx, tx, v.OwnerID, v.ID, start, now)
-		if err != nil {
-			return err
+		deadline, deadlineErr := quotaDeadline(ctx, tx, v.OwnerID, v.ID, start, now)
+		if deadlineErr != nil {
+			return deadlineErr
 		}
 		if !deadline.After(now) {
 			v.State, v.Stage, v.Reason = D.Stopping, "stopping", D.QuotaExhausted
@@ -164,9 +165,9 @@ func recordUsage(ctx context.Context, tx pgx.Tx, v *D.Session) error {
 		end = v.ObservedStopAt
 	}
 	if ready != nil {
-		deadline, err := quotaDeadline(ctx, tx, v.OwnerID, v.ID, *ready, end)
-		if err != nil {
-			return err
+		deadline, deadlineErr := quotaDeadline(ctx, tx, v.OwnerID, v.ID, *ready, end)
+		if deadlineErr != nil {
+			return deadlineErr
 		}
 		if !deadline.After(end) {
 			end = deadline
@@ -250,7 +251,7 @@ func (s *Store) usage(ctx context.Context, owner int64, asOf time.Time, fixed *D
  JOIN workspace.runtime_sessions s ON s.id=g.active_session_id WHERE g.user_id=$1`, owner))
 	if err == nil {
 		out.Active = &active
-	} else if err != D.ErrNotFound {
+	} else if !errors.Is(err, D.ErrNotFound) {
 		return out, err
 	}
 	for i := range out.Rows {

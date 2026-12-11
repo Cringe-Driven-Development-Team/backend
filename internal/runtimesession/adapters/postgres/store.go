@@ -160,20 +160,20 @@ func (s *Store) Start(ctx context.Context, v domain.Session) (domain.Session, er
 			return v, e
 		}
 		if ready != nil {
-			deadline, e := quotaDeadline(ctx, tx, v.OwnerID, *guard.ActiveSessionID, *ready, now)
-			if e != nil {
-				return v, e
+			deadline, deadlineErr := quotaDeadline(ctx, tx, v.OwnerID, *guard.ActiveSessionID, *ready, now)
+			if deadlineErr != nil {
+				return v, deadlineErr
 			}
 			if !deadline.After(now) {
 				return v, domain.ErrQuotaExhausted
 			}
 		}
-		active, e := readSession(tx.QueryRow(ctx, "SELECT data FROM workspace.runtime_sessions WHERE id=$1", guard.ActiveSessionID))
-		if e == nil {
+		active, readErr := readSession(tx.QueryRow(ctx, "SELECT data FROM workspace.runtime_sessions WHERE id=$1", guard.ActiveSessionID))
+		if readErr == nil {
 			return v, &domain.ActiveSessionError{Session: active}
 		}
-		if !errors.Is(e, domain.ErrNotFound) {
-			return v, e
+		if !errors.Is(readErr, domain.ErrNotFound) {
+			return v, readErr
 		}
 	}
 	if _, e = tx.Exec(ctx, `INSERT INTO workspace.runtime_usage(session_id,owner_id,notebook_id,notebook_title,started_at)

@@ -37,8 +37,8 @@ func TestBillingQuotaStopsAndRejects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if stopped, err := s.EnforceQuota(ctx, l); !stopped || err != nil {
-		t.Fatalf("stopped=%v err=%v", stopped, err)
+	if stopped, quotaErr := s.EnforceQuota(ctx, l); !stopped || quotaErr != nil {
+		t.Fatalf("stopped=%v err=%v", stopped, quotaErr)
 	}
 	if _, err = s.EnforceQuota(ctx, l); !errors.Is(err, D.ErrLeaseLost) {
 		t.Fatalf("stale worker: %v", err)
@@ -101,8 +101,8 @@ func TestBillingCrossesPeriod(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if stopped, err := s.EnforceQuota(ctx, l); stopped || err != nil {
-		t.Fatalf("renewal: stopped=%v err=%v", stopped, err)
+	if stopped, quotaErr := s.EnforceQuota(ctx, l); stopped || quotaErr != nil {
+		t.Fatalf("renewal: stopped=%v err=%v", stopped, quotaErr)
 	}
 	snapshot, err := s.Usage(ctx, owner, time.Time{}, nil)
 	if err != nil {
