@@ -168,6 +168,35 @@ VALUES (:'user_id') ON CONFLICT DO NOTHING;
 `bash scripts/generate-mocks.sh` вызывает закреплённую в `go.mod` версию mockgen.
 После изменения портов повторите генерацию и проверьте воспроизводимость diff.
 
+## Генерация JSON-кодеков
+
+Сгенерированные HTTP DTO API, Identity, Workspace и OnlineConf получают
+`MarshalJSON` и `UnmarshalJSON` от easyjson. Стандартные потоковые обёртки
+сгенерированных обработчиков вызывают эти методы. Ручные ответы OnlineConf,
+файлов Workspace и общие HTTP-ошибки также используют easyjson.
+Произвольные поля JSON продолжают передаваться как `json.RawMessage` или
+значения интерфейса. Варианты OpenAPI `oneOf` сохраняют методы работы с union.
+
+Адаптер `.ipynb` использует easyjson при разборе JSON-объектов документа.
+Расширяемые поля сохраняются как `json.RawMessage`, а для экспорта и расчёта
+размера используется общий канонический формат записи.
+
+Адаптер runtime-сессий в PostgreSQL использует easyjson для `sessionRecord`
+и `executionRecord`, а также для запросов и результатов пакетного запуска.
+Redis использует easyjson для записей авторизации и снимков OnlineConf.
+Версия генератора закреплена в `go.mod`.
+После изменения HTTP-контракта выполните `make generate` и, для отдельных
+контрактов сервисов, `make contract-generate-services`. После изменения
+ручного DTO выполните `make generate-easyjson`.
+
+Тест `TestRecordJSONCompatibility` сравнивает формат с `encoding/json`
+и проверяет чтение записей, записанных обоими кодеками. Команда для замеров
+сериализации и десериализации одной записи активной Python-сессии
+
+```bash
+go test ./internal/runtimesession/adapters/postgres -run '^$' -bench '^BenchmarkSessionRecordJSON$' -benchmem
+```
+
 ## Redis для авторизации
 
 [Сессии, ключи и восстановление Redis](redis-sessions.md).
